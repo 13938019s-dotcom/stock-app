@@ -57,6 +57,16 @@ export default defineConfig(({ mode }) => {
           rewrite: path => path.replace(/^\/api\/finmind/, ''),
           headers: { 'Accept': 'application/json' },
         },
+        '/api/cnn': {
+          target: 'https://production.dataviz.cnn.io',
+          changeOrigin: true,
+          rewrite: path => path.replace(/^\/api\/cnn/, ''),
+          headers: {
+            'Accept': 'application/json',
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'Referer': 'https://edition.cnn.com/',
+          },
+        },
         '/api/gnews': {
           target: 'https://news.google.com',
           changeOrigin: true,

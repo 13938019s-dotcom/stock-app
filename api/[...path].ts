@@ -7,6 +7,7 @@ const TARGETS: Record<string, string> = {
   finmind: 'https://api.finmindtrade.com',
   groq:    'https://api.groq.com',
   gnews:   'https://news.google.com',
+  cnn:     'https://production.dataviz.cnn.io',
 };
 
 const EXTRA: Record<string, Record<string, string>> = {
@@ -14,6 +15,7 @@ const EXTRA: Record<string, Record<string, string>> = {
   gnews:   { 'Accept': 'application/rss+xml, application/xml, text/xml', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
   finmind: { 'Accept': 'application/json' },
   tpex:    { 'Accept': 'application/json' },
+  cnn:     { 'Accept': 'application/json', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', 'Referer': 'https://edition.cnn.com/' },
   twse:    {},
   groq:    {},
 };

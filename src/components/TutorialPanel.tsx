@@ -117,6 +117,18 @@ const flagData = [
 ];
 const flagPoleEnd = 4, flagEnd = 9, flagBreakIdx = 10;
 
+// 恐慌撈底：同一段「恐慌殺跌 → 情緒見底 → VIX 回落 → 價格站回 EMA20」的示意走勢
+const sentimentData = [
+  { i: 0, cnn: 55, vix: 16, price: 100, ema20: 99 }, { i: 1, cnn: 48, vix: 18, price: 98, ema20: 98.5 },
+  { i: 2, cnn: 40, vix: 22, price: 95, ema20: 97.5 }, { i: 3, cnn: 32, vix: 28, price: 91, ema20: 96 },
+  { i: 4, cnn: 24, vix: 35, price: 87, ema20: 94 }, { i: 5, cnn: 16, vix: 42, price: 84, ema20: 92 },
+  { i: 6, cnn: 10, vix: 38, price: 82, ema20: 90 }, { i: 7, cnn: 8, vix: 36, price: 83, ema20: 89 },
+  { i: 8, cnn: 10, vix: 33, price: 81, ema20: 88 }, { i: 9, cnn: 14, vix: 30, price: 84, ema20: 87.5 },
+  { i: 10, cnn: 18, vix: 27, price: 87, ema20: 87.5 }, { i: 11, cnn: 23, vix: 24, price: 90, ema20: 88 },
+  { i: 12, cnn: 30, vix: 21, price: 93, ema20: 89 }, { i: 13, cnn: 40, vix: 19, price: 95, ema20: 90 },
+];
+const sentCnnLowIdx = 7, sentVixPeakIdx = 5, sentPriceLowIdx = 8, sentSignalIdx = 11;
+
 function LessonCard({
   icon, title, formula, summary, rules, chart, warn,
 }: {
@@ -165,7 +177,7 @@ function LessonCard({
 }
 
 export function TutorialPanel() {
-  const [tab, setTab] = useState<'trend' | 'momentum' | 'volatility' | 'volume' | 'pattern'>('trend');
+  const [tab, setTab] = useState<'trend' | 'momentum' | 'volatility' | 'volume' | 'pattern' | 'sentiment'>('trend');
 
   const CATS = [
     { key: 'trend' as const, label: '趨勢', icon: '📊' },
@@ -173,6 +185,7 @@ export function TutorialPanel() {
     { key: 'volatility' as const, label: '波動', icon: '🌊' },
     { key: 'volume' as const, label: '量能', icon: '📦' },
     { key: 'pattern' as const, label: '型態', icon: '📐' },
+    { key: 'sentiment' as const, label: '情緒', icon: '😱' },
   ];
 
   return (
@@ -502,6 +515,115 @@ export function TutorialPanel() {
               { label: '突破延續原趨勢', tone: 'buy', desc: '放量突破旗面即延續原方向，理論目標價約為旗桿漲幅再疊加一次。' },
             ]}
             warn="整理時間拖太久、或跌破旗面反向趨勢線，型態可能失敗，不是每次旗形都會如教科書延續原趨勢。"
+          />
+        </>
+      )}
+
+      {tab === 'sentiment' && (
+        <>
+          <div className={`${CARD} text-sm text-slate-400 leading-relaxed`}>
+            <div className="font-semibold text-slate-200 mb-1">💡 別人恐懼時貪婪，不是逢跌就買</div>
+            巴菲特的「在別人貪婪時恐懼，在別人恐懼時貪婪」，真正的意思是等待市場情緒極度超跌、恐慌充分釋放、風險收益比轉正的高勝率時機。
+            這套方法用 <b className="text-slate-200">CNN 恐貪指數（情緒溫度）＋ VIX（恐慌力度）＋ 納指價格結構（價格確認）</b> 三層驗證，
+            把模糊的「情緒底」變成可量化的條件。實際數據請看上方「😱 恐慌撈底」分頁。
+          </div>
+
+          <LessonCard
+            icon="🌡️"
+            title="CNN 貪婪恐懼指數（Fear & Greed Index）"
+            formula="0–100，7 大因子"
+            summary="整合 VIX、市場動能、股價強度、市場寬度、Put/Call、垃圾債需求、避險需求七大因子，是全市場情緒的溫度計。0–24 極度恐懼、25–44 恐懼、45–55 中性、56–74 貪婪、75 以上極度貪婪。"
+            chart={
+              <LineChart data={sentimentData} margin={{ top: 4, right: 8, left: 8, bottom: 0 }}>
+                <XAxis dataKey="i" type="number" domain={[0, 'dataMax']} hide />
+                <YAxis hide domain={[0, 70]} />
+                <ReferenceArea y1={0} y2={24} fill="#ef4444" fillOpacity={0.1} />
+                <ReferenceLine y={24} stroke="#ef4444" strokeDasharray="3 3" label={{ value: '24 極度恐懼', position: 'insideTopRight', fill: '#f87171', fontSize: 10 }} />
+                <ReferenceLine x={sentCnnLowIdx} stroke="#f59e0b" strokeDasharray="3 3" label={{ value: '情緒先見底', position: 'top', fill: '#fbbf24', fontSize: 10 }} />
+                <Line type="monotone" dataKey="cnn" stroke="#f97316" strokeWidth={2} dot={false} isAnimationActive={false} />
+              </LineChart>
+            }
+            rules={[
+              { label: '≤ 24 極度恐懼 = 撈底觀察區', tone: 'buy', desc: '歷史上每次階段性底部幾乎都伴隨跌入 25 以下。跌破 25 後 1/3/6/12 個月上漲機率約 66%/72%/84%/87%。' },
+              { label: '≥ 75 極度貪婪 = 見頂風險', tone: 'sell', desc: '大眾貪婪、透支遠期業績，不宜追高，可考慮分批獲利了結。' },
+              { label: '缺點：訊號超前', tone: 'watch', desc: '情緒先到底，價格未必立刻止跌。2020 年 3 月、2025 年 4 月指數早早跌到個位數，真正底部還在十多日之後。' },
+              { label: '單看它不出手', tone: 'info', desc: '極度恐懼只代表「適合撈底的環境」，還要等 VIX 退潮與價格確認。' },
+            ]}
+          />
+
+          <LessonCard
+            icon="🌋"
+            title="VIX 恐慌指數（確認恐慌退潮）"
+            formula="自階段高點回落 5%–10%"
+            summary="由 S&P 500 期權價格推算的預期波動率，反映資金的避險與恐慌程度。納指投資人也可看更貼身的 VXN。重點不是 VIX 多高，而是它「拐頭了沒」。"
+            chart={
+              <LineChart data={sentimentData} margin={{ top: 4, right: 8, left: 8, bottom: 0 }}>
+                <XAxis dataKey="i" type="number" domain={[0, 'dataMax']} hide />
+                <YAxis hide domain={[10, 48]} />
+                <ReferenceLine y={30} stroke="#f97316" strokeDasharray="3 3" label={{ value: '30 恐慌', position: 'insideTopLeft', fill: '#fb923c', fontSize: 10 }} />
+                <ReferenceLine y={40} stroke="#ef4444" strokeDasharray="3 3" label={{ value: '40 極度恐慌', position: 'insideTopLeft', fill: '#f87171', fontSize: 10 }} />
+                <ReferenceArea x1={0} x2={sentVixPeakIdx} fill="#ef4444" fillOpacity={0.06} />
+                <ReferenceLine x={sentVixPeakIdx + 1} stroke="#34d399" strokeDasharray="3 3" label={{ value: '高位拐頭', position: 'top', fill: '#34d399', fontSize: 10 }} />
+                <Line type="monotone" dataKey="vix" stroke="#e879f9" strokeWidth={2} dot={false} isAnimationActive={false} />
+              </LineChart>
+            }
+            rules={[
+              { label: 'VIX 快速飆升（紅色區塊）', tone: 'sell', desc: '拋售踩踏、避險情緒升溫中，絕對禁止撈底。' },
+              { label: '高位拐頭、回落 5%–10%', tone: 'buy', desc: '恐慌盤離場、殺跌動能衰竭，是短期情緒修復、反彈啟動的先導訊號。' },
+              { label: '突破 30 / 40', tone: 'watch', desc: '進入恐慌 / 極度恐慌區後，中期底部機率顯著提高。' },
+              { label: '熊市中會反覆衝高回落', tone: 'info', desc: '單次回落只是短線緩解，不代表趨勢反轉，必須搭配價格結構確認。' },
+            ]}
+          />
+
+          <LessonCard
+            icon="🧱"
+            title="納指走勢結構（最後的價格確認）"
+            formula="不創新低 ＋ 站回 EMA20"
+            summary="情緒指數只代表「適合撈底的環境」，價格不確認，一切訊號都無效。對高波動的納指與 AI 成長股，有效止跌要同時滿足：不再創新低，且站回 20 日 EMA 完成結構修復。"
+            chart={
+              <LineChart data={sentimentData} margin={{ top: 4, right: 8, left: 8, bottom: 0 }}>
+                <XAxis dataKey="i" type="number" domain={[0, 'dataMax']} hide />
+                <YAxis hide domain={['dataMin - 4', 'dataMax + 4']} />
+                <ReferenceLine y={81} stroke="#64748b" strokeDasharray="3 3" label={{ value: '前低不再跌破', position: 'insideBottomRight', fill: '#94a3b8', fontSize: 10 }} />
+                <ReferenceLine x={sentPriceLowIdx} stroke="#f59e0b" strokeDasharray="3 3" label={{ value: '最低點', position: 'top', fill: '#fbbf24', fontSize: 10 }} />
+                <ReferenceLine x={sentSignalIdx} stroke="#34d399" strokeDasharray="3 3" label={{ value: '站回 EMA20', position: 'top', fill: '#34d399', fontSize: 10 }} />
+                <Line type="monotone" dataKey="ema20" stroke="#fbbf24" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                <Line type="monotone" dataKey="price" stroke="#38bdf8" strokeWidth={2} dot={false} isAnimationActive={false} />
+              </LineChart>
+            }
+            rules={[
+              { label: '不再創新低', tone: 'watch', desc: '近幾日低點守住前波低點，代表下跌動能衰竭。' },
+              { label: '收盤站回 EMA20（黃線）', tone: 'buy', desc: '完成短線結構修復，區分「只是跌深反彈」與「階段性修復行情」的關鍵。' },
+              { label: '仍在 EMA20 下方', tone: 'info', desc: '就算情緒極度恐懼、VIX 也回落，價格沒確認就繼續等。' },
+            ]}
+          />
+
+          <LessonCard
+            icon="🎯"
+            title="三指標共振＋避險鐵律"
+            formula="三條件同一天成立"
+            summary="單一指標容易踩坑；CNN 本身已含 VIX 因子，雙指標也有重疊。三者互補：情緒看底部區域、VIX 看動能衰竭、價格看真實反轉，三者共振才是高勝率撈底點。"
+            chart={
+              <LineChart data={sentimentData} margin={{ top: 4, right: 8, left: 8, bottom: 0 }}>
+                <XAxis dataKey="i" type="number" domain={[0, 'dataMax']} hide />
+                <YAxis yAxisId="p" hide domain={['dataMin - 4', 'dataMax + 4']} />
+                <YAxis yAxisId="s" hide domain={[0, 70]} orientation="right" />
+                <ReferenceLine yAxisId="s" y={24} stroke="#ef4444" strokeDasharray="2 4" />
+                <ReferenceLine yAxisId="p" x={sentSignalIdx} stroke="#34d399" strokeWidth={2} label={{ value: '✓ 三指標共振', position: 'top', fill: '#34d399', fontSize: 10 }} />
+                <Line yAxisId="s" type="monotone" dataKey="cnn" stroke="#f97316" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                <Line yAxisId="s" type="monotone" dataKey="vix" stroke="#e879f9" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                <Line yAxisId="p" type="monotone" dataKey="price" stroke="#38bdf8" strokeWidth={2} dot={false} isAnimationActive={false} />
+              </LineChart>
+            }
+            rules={[
+              { label: '入場：三條件同時滿足', tone: 'buy', desc: '① CNN ≤ 24（連續 1–2 日）② VIX 自高點回落 5%–10% ③ 納指不創新低並站回短期均線。' },
+              { label: '鐵律一：主跌浪不撈底', tone: 'sell', desc: '趨勢破位（如跌破 MA200 且 MA200 下彎）、連續創新低時，情緒超跌無效。' },
+              { label: '鐵律二：單一指標不出手', tone: 'sell', desc: '只有情緒、沒有價格確認，極易抄在半山腰、接到落下的刀。' },
+              { label: '鐵律三：區分反彈與反轉', tone: 'watch', desc: '此策略只抓階段性情緒修復波段，不判斷長線趨勢，必須嚴格停損停利。' },
+              { label: '鐵律四：留意息率與基本面', tone: 'watch', desc: 'AI 成長股對 10 年期美債息極敏感，息率持續上行或盈利預期下修，情緒再恐慌也可能續跌。' },
+              { label: '最適用：震盪調整市', tone: 'info', desc: '如 AI 股退潮後的回檔；熊市主跌浪中策略失效。2020 年後假訊號增多，勝率較 2010 年代下降。' },
+            ]}
+            warn="橘線 = CNN、紫線 = VIX、藍線 = 價格。示意圖為理想化範例；真實行情中三條件很少剛好同一天到位，寧可錯過也不要提前猜底。"
           />
         </>
       )}

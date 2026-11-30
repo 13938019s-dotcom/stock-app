@@ -29,13 +29,14 @@ import { ScannerPanel } from './components/ScannerPanel';
 import { FairValuePanel } from './components/FairValuePanel';
 import { StockNewsSection } from './components/StockNewsSection';
 import { NewsPanel } from './components/NewsPanel';
+import { FearGreedPanel } from './components/FearGreedPanel';
 import { useWatchlist } from './hooks/useWatchlist';
 import { useAlerts } from './hooks/useAlerts';
 import { useAlertPoller } from './hooks/useAlertPoller';
 import type { StockInfo, OHLCV, Indicators, TechnicalSignal, FundamentalCheck, FundamentalData } from './types/stock';
 import type { Recommendation } from './utils/recommendation';
 
-type Tab = 'stock' | 'market' | 'news' | 'scanner' | 'tutorial';
+type Tab = 'stock' | 'market' | 'news' | 'scanner' | 'feargreed' | 'tutorial';
 
 const CARD = 'bg-[#0c1628] rounded-xl border border-slate-700/40 p-5 shadow-[0_4px_24px_rgba(0,0,0,0.4)]';
 
@@ -263,6 +264,8 @@ export default function App() {
         setTab('news');
       } else if (e.key === '4') {
         setTab('scanner');
+      } else if (e.key === '5') {
+        setTab('feargreed');
       }
     };
     document.addEventListener('keydown', handler);
@@ -383,6 +386,9 @@ export default function App() {
               <button onClick={() => setTab('scanner')} className={TAB_BTN(tab === 'scanner')}>
                 條件篩選
               </button>
+              <button onClick={() => setTab('feargreed')} className={TAB_BTN(tab === 'feargreed')}>
+                😱 恐慌撈底
+              </button>
               <button onClick={() => setTab('tutorial')} className={TAB_BTN(tab === 'tutorial')}>
                 📚 教學
               </button>
@@ -400,7 +406,7 @@ export default function App() {
           </div>
         )}
 
-        {tab !== 'news' && tab !== 'scanner' && tab !== 'tutorial' && (
+        {tab !== 'news' && tab !== 'scanner' && tab !== 'feargreed' && tab !== 'tutorial' && (
           <WatchlistPanel
             items={watchlist.items}
             currentSymbol={stockInfo?.symbol ?? ''}
@@ -610,6 +616,9 @@ export default function App() {
             onSelectStock={(sym) => { setTab('stock'); loadStock(sym); }}
           />
         )}
+
+        {/* 恐慌撈底 */}
+        {tab === 'feargreed' && <FearGreedPanel />}
 
         {/* 教學 */}
         {tab === 'tutorial' && <TutorialPanel />}
