@@ -5,7 +5,6 @@ const TARGETS: Record<string, string> = {
   twse:    'https://www.twse.com.tw',
   tpex:    'https://www.tpex.org.tw',
   finmind: 'https://api.finmindtrade.com',
-  groq:    'https://api.groq.com',
   gnews:   'https://news.google.com',
   cnn:     'https://production.dataviz.cnn.io',
 };
@@ -17,7 +16,6 @@ const EXTRA: Record<string, Record<string, string>> = {
   tpex:    { 'Accept': 'application/json' },
   cnn:     { 'Accept': 'application/json', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', 'Referer': 'https://edition.cnn.com/' },
   twse:    {},
-  groq:    {},
 };
 
 export default async function handler(req: Request): Promise<Response> {

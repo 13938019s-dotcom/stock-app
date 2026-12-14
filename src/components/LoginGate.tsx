@@ -1,22 +1,52 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
-const AUTH_KEY = 'stockiq_auth_v1';
-const PW = 'zoezomi';
+// The password is checked on the server (api/login.ts) against the Vercel env var
+// SITE_PASSWORD; a successful login sets an HttpOnly session cookie.
+const OLD_AUTH_KEY = 'stockiq_auth_v1';
+
+type Status = 'checking' | 'in' | 'out';
 
 export function LoginGate({ children }: { children: React.ReactNode }) {
-  const [authed, setAuthed] = useState(() => localStorage.getItem(AUTH_KEY) === '1');
+  const [status, setStatus] = useState<Status>('checking');
   const [input, setInput] = useState('');
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  if (authed) return <>{children}</>;
+  useEffect(() => {
+    localStorage.removeItem(OLD_AUTH_KEY);
+    let cancelled = false;
+    fetch('/api/login', { credentials: 'same-origin', cache: 'no-store' })
+      .then(r => { if (!cancelled) setStatus(r.ok ? 'in' : 'out'); })
+      .catch(() => { if (!cancelled) setStatus('out'); });
+    return () => { cancelled = true; };
+  }, []);
 
-  const submit = () => {
-    if (input === PW) {
-      localStorage.setItem(AUTH_KEY, '1');
-      setAuthed(true);
-    } else {
-      setError(true);
+  if (status === 'in') return <>{children}</>;
+  if (status === 'checking') {
+    return <div className="min-h-screen bg-[#060e1a]" />;
+  }
+
+  const submit = async () => {
+    if (busy || !input) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await fetch('/api/login', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: input }),
+      });
+      if (r.ok) {
+        setStatus('in');
+        return;
+      }
+      setError(r.status === 503 ? '伺服器尚未設定密碼，請稍後再試' : '密碼錯誤，請再試一次');
       setInput('');
+    } catch {
+      setError('連線失敗，請再試一次');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -36,7 +66,7 @@ export function LoginGate({ children }: { children: React.ReactNode }) {
             autoFocus
             type="password"
             value={input}
-            onChange={e => { setInput(e.target.value); setError(false); }}
+            onChange={e => { setInput(e.target.value); setError(null); }}
             onKeyDown={e => e.key === 'Enter' && submit()}
             placeholder="請輸入密碼"
             className={`w-full bg-slate-800/70 border rounded-xl px-4 py-3 text-sm text-slate-100 placeholder:text-slate-600 focus:outline-none transition-all ${
@@ -47,14 +77,15 @@ export function LoginGate({ children }: { children: React.ReactNode }) {
           />
 
           {error && (
-            <p className="text-xs text-red-400 text-center">密碼錯誤，請再試一次</p>
+            <p className="text-xs text-red-400 text-center">{error}</p>
           )}
 
           <button
             onClick={submit}
+            disabled={busy}
             className="w-full bg-gradient-to-b from-blue-500 to-blue-700 hover:from-blue-400 hover:to-blue-600 text-white py-3 rounded-xl text-sm font-semibold transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_0_16px_rgba(59,130,246,0.35)] border border-blue-400/20"
           >
-            進入
+            {busy ? '驗證中…' : '進入'}
           </button>
         </div>
 

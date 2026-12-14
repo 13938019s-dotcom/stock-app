@@ -1,7 +1,10 @@
 declare const process: { env: Record<string, string | undefined> };
 
+import { isLoggedIn, unauthorized } from './_auth.js';
+
 export const config = { runtime: 'edge' };
 export default async function handler(req: Request): Promise<Response> {
+  if (!(await isLoggedIn(req))) return unauthorized();
   const url = new URL(req.url);
   const subPath = url.searchParams.get('__p') || '';
   url.searchParams.delete('__p');
@@ -25,6 +28,6 @@ export default async function handler(req: Request): Promise<Response> {
   const body = await upstream.arrayBuffer();
   return new Response(body, {
     status: upstream.status,
-    headers: { 'Content-Type': upstream.headers.get('Content-Type') ?? 'application/octet-stream', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' },
+    headers: { 'Content-Type': upstream.headers.get('Content-Type') ?? 'application/octet-stream', 'Cache-Control': 'no-store' },
   });
 }
