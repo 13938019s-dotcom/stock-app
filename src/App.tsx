@@ -24,6 +24,7 @@ import { getCompanyInsight, clearInsightCache } from './services/geminiAnalysis'
 import type { CompanyInsight } from './services/geminiAnalysis';
 import type { InsightParams } from './components/RecommendationPanel';
 import { MarketOverview } from './components/MarketOverview';
+import { BriefsPanel } from './components/BriefsPanel';
 import { IndexBar } from './components/IndexBar';
 import { ScannerPanel } from './components/ScannerPanel';
 import { FairValuePanel } from './components/FairValuePanel';
@@ -36,7 +37,7 @@ import { useAlertPoller } from './hooks/useAlertPoller';
 import type { StockInfo, OHLCV, Indicators, TechnicalSignal, FundamentalCheck, FundamentalData } from './types/stock';
 import type { Recommendation } from './utils/recommendation';
 
-type Tab = 'stock' | 'market' | 'news' | 'scanner' | 'feargreed' | 'tutorial';
+type Tab = 'stock' | 'market' | 'news' | 'scanner' | 'feargreed' | 'briefs' | 'tutorial';
 
 const CARD = 'bg-[#0c1628] rounded-xl border border-slate-700/40 p-5 shadow-[0_4px_24px_rgba(0,0,0,0.4)]';
 
@@ -389,6 +390,9 @@ export default function App() {
               <button onClick={() => setTab('feargreed')} className={TAB_BTN(tab === 'feargreed')}>
                 😱 恐慌撈底
               </button>
+              <button onClick={() => setTab('briefs')} className={TAB_BTN(tab === 'briefs')}>
+                📰 每日早報
+              </button>
               <button onClick={() => setTab('tutorial')} className={TAB_BTN(tab === 'tutorial')}>
                 📚 教學
               </button>
@@ -406,7 +410,7 @@ export default function App() {
           </div>
         )}
 
-        {tab !== 'news' && tab !== 'scanner' && tab !== 'feargreed' && tab !== 'tutorial' && (
+        {tab !== 'news' && tab !== 'scanner' && tab !== 'feargreed' && tab !== 'briefs' && tab !== 'tutorial' && (
           <WatchlistPanel
             items={watchlist.items}
             currentSymbol={stockInfo?.symbol ?? ''}
@@ -619,6 +623,9 @@ export default function App() {
 
         {/* 恐慌撈底 */}
         {tab === 'feargreed' && <FearGreedPanel />}
+
+        {/* 每日早報 */}
+        {tab === 'briefs' && <BriefsPanel />}
 
         {/* 教學 */}
         {tab === 'tutorial' && <TutorialPanel />}
