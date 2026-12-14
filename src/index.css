@@ -30,3 +30,7 @@ body::before {
 ::-webkit-scrollbar-track { background: #0c1629; }
 ::-webkit-scrollbar-thumb { background: #1e3a5f; border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: #2563eb; }
+
+/* 手機分頁列：可左右滑、不顯示捲軸 */
+.no-scrollbar { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

@@ -20,21 +20,21 @@ export function scoreToLight(score: number): EconomicLight['light'] {
   return 'blue';
 }
 
+// 2026-12-14 更新：分數取自中央社、鉅亨、經濟日報、科技新報對國發會每月發布的報導（4、8 月為國發會修正後數值）
 export const BASE_LIGHTS: EconomicLight[] = [
-  { date: '2026-04', score: 41, light: 'red',        lightLabel: '紅燈' },
+  { date: '2026-10', score: 40, light: 'red',        lightLabel: '紅燈' },
+  { date: '2026-09', score: 41, light: 'red',        lightLabel: '紅燈' },
+  { date: '2026-08', score: 40, light: 'red',        lightLabel: '紅燈' },
+  { date: '2026-07', score: 41, light: 'red',        lightLabel: '紅燈' },
+  { date: '2026-06', score: 41, light: 'red',        lightLabel: '紅燈' },
+  { date: '2026-05', score: 39, light: 'red',        lightLabel: '紅燈' },
+  { date: '2026-04', score: 40, light: 'red',        lightLabel: '紅燈' },
   { date: '2026-03', score: 39, light: 'red',        lightLabel: '紅燈' },
   { date: '2026-02', score: 41, light: 'red',        lightLabel: '紅燈' },
   { date: '2026-01', score: 39, light: 'red',        lightLabel: '紅燈' },
   { date: '2025-12', score: 38, light: 'red',        lightLabel: '紅燈' },
   { date: '2025-11', score: 37, light: 'yellow-red', lightLabel: '黃紅燈' },
   { date: '2025-10', score: 35, light: 'yellow-red', lightLabel: '黃紅燈' },
-  { date: '2025-09', score: 34, light: 'yellow-red', lightLabel: '黃紅燈' },
-  { date: '2025-08', score: 31, light: 'green',      lightLabel: '綠燈' },
-  { date: '2025-07', score: 29, light: 'green',      lightLabel: '綠燈' },
-  { date: '2025-06', score: 29, light: 'green',      lightLabel: '綠燈' },
-  { date: '2025-05', score: 31, light: 'green',      lightLabel: '綠燈' },
-  { date: '2025-04', score: 33, light: 'yellow-red', lightLabel: '黃紅燈' },
-  { date: '2025-03', score: 33, light: 'yellow-red', lightLabel: '黃紅燈' },
 ];
 
 function loadCustom(): EconomicLight[] {

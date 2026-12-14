@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import type { ReactNode } from 'react';
 import { fetchPriceData, fetchOHLCV } from './services/yahooFinance';
 import { fetchTWRatios, getTWChineseName } from './services/twseApi';
 import { calcAllIndicators, calcFibonacci } from './utils/indicators';
@@ -12,10 +13,6 @@ import { FundamentalPanel } from './components/FundamentalPanel';
 import { SignalPanel } from './components/SignalPanel';
 import { RecommendationPanel } from './components/RecommendationPanel';
 import { WatchlistPanel } from './components/WatchlistPanel';
-import { MainChart } from './components/MainChart';
-import { TutorialPanel } from './components/TutorialPanel';
-import { PEBandChart } from './components/PEBandChart';
-import { RevenueChart } from './components/RevenueChart';
 import { fetchMonthRevenue } from './services/twseRevenue';
 import type { MonthRevenue } from './services/twseRevenue';
 import { InfoModal, InfoButton } from './components/InfoModal';
@@ -23,19 +20,39 @@ import { CollapsibleCard } from './components/CollapsibleCard';
 import { getCompanyInsight, clearInsightCache } from './services/geminiAnalysis';
 import type { CompanyInsight } from './services/geminiAnalysis';
 import type { InsightParams } from './components/RecommendationPanel';
-import { MarketOverview } from './components/MarketOverview';
-import { BriefsPanel } from './components/BriefsPanel';
 import { IndexBar } from './components/IndexBar';
-import { ScannerPanel } from './components/ScannerPanel';
 import { FairValuePanel } from './components/FairValuePanel';
 import { StockNewsSection } from './components/StockNewsSection';
-import { NewsPanel } from './components/NewsPanel';
-import { FearGreedPanel } from './components/FearGreedPanel';
 import { useWatchlist } from './hooks/useWatchlist';
 import { useAlerts } from './hooks/useAlerts';
 import { useAlertPoller } from './hooks/useAlertPoller';
 import type { StockInfo, OHLCV, Indicators, TechnicalSignal, FundamentalCheck, FundamentalData } from './types/stock';
 import type { Recommendation } from './utils/recommendation';
+
+// 分頁與圖表改成用到才載入，第一次開頁只下載必要的程式
+const MainChart = lazy(() => import('./components/MainChart').then(m => ({ default: m.MainChart })));
+const PEBandChart = lazy(() => import('./components/PEBandChart').then(m => ({ default: m.PEBandChart })));
+const RevenueChart = lazy(() => import('./components/RevenueChart').then(m => ({ default: m.RevenueChart })));
+const MarketOverview = lazy(() => import('./components/MarketOverview').then(m => ({ default: m.MarketOverview })));
+const NewsPanel = lazy(() => import('./components/NewsPanel').then(m => ({ default: m.NewsPanel })));
+const ScannerPanel = lazy(() => import('./components/ScannerPanel').then(m => ({ default: m.ScannerPanel })));
+const FearGreedPanel = lazy(() => import('./components/FearGreedPanel').then(m => ({ default: m.FearGreedPanel })));
+const BriefsPanel = lazy(() => import('./components/BriefsPanel').then(m => ({ default: m.BriefsPanel })));
+const TutorialPanel = lazy(() => import('./components/TutorialPanel').then(m => ({ default: m.TutorialPanel })));
+
+function Lazy({ children, minH = 'min-h-[160px]' }: { children: ReactNode; minH?: string }) {
+  return (
+    <Suspense
+      fallback={
+        <div className={`bg-[#0c1628] rounded-xl border border-slate-700/40 ${minH} flex items-center justify-center text-sm text-slate-500`}>
+          載入中…
+        </div>
+      }
+    >
+      {children}
+    </Suspense>
+  );
+}
 
 type Tab = 'stock' | 'market' | 'news' | 'scanner' | 'feargreed' | 'briefs' | 'tutorial';
 
@@ -337,8 +354,24 @@ export default function App() {
 
   const isInWatchlist = stockInfo ? watchlist.has(stockInfo.symbol) : false;
 
+  // 主頁按鈕：從主頁開的分頁直接關掉；關不掉時（直接開網址、手機、書籤）改成回上一個網站，否則回到網站首頁
+  const goHome = () => {
+    window.close();
+    setTimeout(() => {
+      if (window.closed) return;
+      let ref: URL | null = null;
+      try { ref = document.referrer ? new URL(document.referrer) : null; } catch { ref = null; }
+      if (ref && ref.origin !== window.location.origin) {
+        window.location.href = ref.href;
+      } else {
+        setTab('stock');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }, 200);
+  };
+
   const TAB_BTN = (active: boolean) =>
-    `px-3 py-1 text-sm rounded-md transition-all font-medium ${
+    `shrink-0 whitespace-nowrap px-3 py-1 text-sm rounded-md transition-all font-medium ${
       active
         ? 'bg-gradient-to-b from-blue-500 to-blue-700 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_0_14px_rgba(59,130,246,0.35)] border border-blue-400/20'
         : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/40'
@@ -349,10 +382,10 @@ export default function App() {
       {/* Header */}
       <header className="bg-[#060e1a]/90 border-b border-blue-900/20 sticky top-0 z-10 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4 flex-wrap">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-wrap w-full lg:w-auto lg:flex-nowrap">
             <button
-              onClick={() => window.close()}
-              title="關閉並回主頁"
+              onClick={goHome}
+              title="回主頁"
               className="flex items-center gap-1.5 bg-slate-800/70 hover:bg-blue-950/80 border border-slate-700/40 hover:border-blue-700/50 rounded-lg px-2.5 py-1.5 text-slate-400 hover:text-blue-300 transition-all text-xs font-medium shrink-0"
             >
               🏠 <span>主頁</span>
@@ -363,7 +396,7 @@ export default function App() {
               </span>
               <span className="text-[10px] text-slate-600 tracking-wide">by zoezomi</span>
             </div>
-            <div className="flex gap-0.5 bg-slate-800/60 rounded-lg p-0.5 border border-slate-700/30">
+            <div className="flex gap-0.5 bg-slate-800/60 rounded-lg p-0.5 pt-1.5 lg:pt-0.5 border border-slate-700/30 w-full lg:w-auto overflow-x-auto lg:overflow-visible no-scrollbar">
               <button onClick={() => setTab('stock')} className={TAB_BTN(tab === 'stock')}>
                 個股分析
               </button>
@@ -559,24 +592,26 @@ export default function App() {
                       ▲▼ KD 訊號
                     </button>
                   </div>
-                  <MainChart ohlcv={ohlcv} indicators={indicators} fibLevels={fibLevels} showFib={false} showMACDCross={showMACDCross} showKDCross={showKDCross} signals={signals} />
+                  <Lazy minH="min-h-[420px]"><MainChart ohlcv={ohlcv} indicators={indicators} fibLevels={fibLevels} showFib={false} showMACDCross={showMACDCross} showKDCross={showKDCross} signals={signals} /></Lazy>
                 </div>
                 {fundamentalData?.trailingEps && fundamentalData.trailingEps > 0 && stockInfo && (
                   <CollapsibleCard
                     title={<h3 className="font-semibold text-slate-300 text-sm">本益比河流圖（PE Band）</h3>}
                     extra={<InfoButton onClick={() => setInfoModal('peband')} />}
                   >
-                    <PEBandChart
-                      ohlcv={ohlcv}
-                      trailingEps={fundamentalData.trailingEps}
-                      currentPrice={stockInfo.currentPrice}
-                      epsHistory={fundamentalData.eps}
-                    />
+                    <Lazy>
+                      <PEBandChart
+                        ohlcv={ohlcv}
+                        trailingEps={fundamentalData.trailingEps}
+                        currentPrice={stockInfo.currentPrice}
+                        epsHistory={fundamentalData.eps}
+                      />
+                    </Lazy>
                   </CollapsibleCard>
                 )}
                 {revenueData.length > 0 && (
                   <CollapsibleCard title={<h3 className="font-semibold text-slate-300 text-sm">月營收趨勢</h3>}>
-                    <RevenueChart data={revenueData} />
+                    <Lazy><RevenueChart data={revenueData} /></Lazy>
                   </CollapsibleCard>
                 )}
               </>
@@ -604,31 +639,33 @@ export default function App() {
               </div>
             )}
             {mktInfo && <StockHeader info={mktInfo} />}
-            <MarketOverview ohlcv={mktOhlcv} indicators={mktIndicators!} loading={mktLoading} />
+            <Lazy minH="min-h-[300px]"><MarketOverview ohlcv={mktOhlcv} indicators={mktIndicators!} loading={mktLoading} /></Lazy>
           </>
         )}
 
         {/* 自選新聞 */}
         {tab === 'news' && (
-          <NewsPanel watchlist={watchlist.items} onUnreadCountChange={setUnreadCount} />
+          <Lazy><NewsPanel watchlist={watchlist.items} onUnreadCountChange={setUnreadCount} /></Lazy>
         )}
 
         {/* 條件篩選 */}
         {tab === 'scanner' && (
-          <ScannerPanel
-            watchlist={watchlist.items}
-            onSelectStock={(sym) => { setTab('stock'); loadStock(sym); }}
-          />
+          <Lazy>
+            <ScannerPanel
+              watchlist={watchlist.items}
+              onSelectStock={(sym) => { setTab('stock'); loadStock(sym); }}
+            />
+          </Lazy>
         )}
 
         {/* 恐慌撈底 */}
-        {tab === 'feargreed' && <FearGreedPanel />}
+        {tab === 'feargreed' && <Lazy><FearGreedPanel /></Lazy>}
 
         {/* 每日早報 */}
-        {tab === 'briefs' && <BriefsPanel />}
+        {tab === 'briefs' && <Lazy><BriefsPanel /></Lazy>}
 
         {/* 教學 */}
-        {tab === 'tutorial' && <TutorialPanel />}
+        {tab === 'tutorial' && <Lazy><TutorialPanel /></Lazy>}
       </main>
 
       {/* Alert toast */}
