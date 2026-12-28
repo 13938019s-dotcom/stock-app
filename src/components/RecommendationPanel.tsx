@@ -1,3 +1,4 @@
+import { AI_FAILED_TEXT } from '../services/aiModels';
 import { useState } from 'react';
 import type { Recommendation } from '../utils/recommendation';
 import type { CompanyInsight } from '../services/geminiAnalysis';
@@ -192,7 +193,7 @@ export function RecommendationPanel({ rec, stockName, insight, insightLoading, i
             <div className="border-t border-white/10 pt-4 mb-4 space-y-2">
               <div className="flex items-center gap-3">
                 <span className="text-xs font-semibold text-purple-400 tracking-wide">✦ AI 投資洞察</span>
-                <span className="text-xs text-slate-600">暫時無法取得（API 限流）</span>
+                <span className="text-xs text-slate-400">{AI_FAILED_TEXT}</span>
                 {onRetryInsight && (
                   <button
                     onClick={() => onRetryInsight(buildParams())}

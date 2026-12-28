@@ -1,7 +1,6 @@
 import { enqueueGemini } from './geminiQueue';
 
-const MODEL = 'openai/gpt-oss-120b';
-const URL = '/api/groq/openai/v1/chat/completions';
+import { chatWithFallback } from './aiModels';
 
 export interface AISummary {
   paragraph: string;
@@ -34,27 +33,18 @@ ${titles.map((t, i) => `${i + 1}. ${t}`).join('\n')}
 只輸出 JSON，不要加任何說明文字或 markdown 格式：
 {"paragraph":"...","bullets":["...","...","..."]}`;
 
-    try {
-      const res = await fetch(URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: MODEL,
-          messages: [{ role: 'user', content: prompt }],
-          temperature: 0.3,
-          max_tokens: 1000,
-        }),
-      });
-      if (!res.ok) return null;
-      const json = await res.json();
-      const text: string = json.choices?.[0]?.message?.content ?? '';
-      const match = text.match(/\{[\s\S]*\}/);
-      if (!match) return null;
-      const result: AISummary = JSON.parse(match[0]);
-      summaryCache.set(cacheKey, result);
-      return result;
-    } catch { return null; }
+    // Main model first, backup model if it fails — see aiModels.ts
+    const result = await chatWithFallback<AISummary>({ prompt, temperature: 0.3, max_tokens: 1000 }, text => {
+      try {
+        const match = text.match(/\{[\s\S]*\}/);
+        if (!match) return null;
+        const parsed = JSON.parse(match[0]);
+        return typeof parsed.paragraph === 'string' && Array.isArray(parsed.bullets) ? parsed : null;
+      } catch {
+        return null;
+      }
+    });
+    if (result) summaryCache.set(cacheKey, result);
+    return result;
   });
 }

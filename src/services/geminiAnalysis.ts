@@ -1,7 +1,6 @@
 import { enqueueGemini } from './geminiQueue';
 
-const MODEL = 'openai/gpt-oss-120b';
-const URL = '/api/groq/openai/v1/chat/completions';
+import { chatWithFallback } from './aiModels';
 const LS_PREFIX = 'stockiq_insight_';
 const LS_TTL = 24 * 60 * 60 * 1000;
 
@@ -122,31 +121,17 @@ async function fetchInsight(p: Params): Promise<CompanyInsight | null> {
 只輸出 JSON，不加任何 markdown 或說明文字：
 {"intro":"...","valuation_label":"...","valuation_content":"...","bulls":["...","...","..."],"bears":["...","...","..."],"fair_value_low":數字,"fair_value_mid":數字,"fair_value_high":數字,"fair_value_basis":"...","trading_summary":"...","trading_if_holding":"...","trading_if_entering":"..."}`;
 
+  // Main model first, backup model if it fails — see aiModels.ts
+  const raw = await chatWithFallback({ prompt, temperature: 0.4, max_tokens: 2000 }, text => {
+    try {
+      const match = text.match(/\{[\s\S]*\}/);
+      return match ? JSON.parse(match[0]) : null;
+    } catch {
+      return null;
+    }
+  });
+  if (!raw) return null;
   try {
-    const res = await fetch(URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        messages: [{ role: 'user', content: prompt }],
-        temperature: 0.4,
-        max_tokens: 2000,
-      }),
-    });
-    if (!res.ok) {
-      console.error('[AI] Groq HTTP error:', res.status, res.statusText);
-      return null;
-    }
-    const json = await res.json();
-    const text: string = json.choices?.[0]?.message?.content ?? '';
-    const match = text.match(/\{[\s\S]*\}/);
-    if (!match) {
-      console.error('[AI] Groq 回傳格式錯誤:', text);
-      return null;
-    }
-    const raw = JSON.parse(match[0]);
     const fvLow = typeof raw.fair_value_low === 'number' ? raw.fair_value_low : null;
     const fvMid = typeof raw.fair_value_mid === 'number' ? raw.fair_value_mid : null;
     const fvHigh = typeof raw.fair_value_high === 'number' ? raw.fair_value_high : null;
